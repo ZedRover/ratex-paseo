@@ -17,13 +17,13 @@ Render LaTeX formulas directly in Paseo conversations, select and copy their ori
 
 Plugin controls, tooltips, and accessibility labels use English. The installed Paseo plugin SDK does not expose the app's language setting.
 
-On web and desktop, formula messages follow the **Content size** and **Code font size** in **Settings → Appearance**, and update shortly after you change them. The plugin SDK does not expose these settings, so the plugin reads them from the app settings Paseo stores in the client (`@paseo:app-settings`, verified with Paseo 0.14–0.15). iOS and Android keep their settings where plugins cannot read them, so formula messages there use Paseo's default sizes: 16px text and 12px code.
+On web and desktop, formula messages follow the **Content size** and **Code font size** in **Settings → Appearance**, and update shortly after you change them. The plugin SDK does not expose these settings, so the plugin reads them from the app settings Paseo stores in the client (`@paseo:app-settings`). The key and the font-size clamps are unchanged in Paseo 0.18. iOS and Android keep their settings where plugins cannot read them, so formula messages there use Paseo's default sizes: 16px text and 12px code.
 
 ## Requirements
 
 | Component | Requirement |
 | --- | --- |
-| Paseo | Manifest targets `>=0.13.0` with no upper bound, including prereleases; developed against SDK `0.13.2`. For Paseo 0.8 to 0.12, install `ratex-math-render@0.1.6` |
+| Paseo | Manifest targets `>=0.13.0` with no upper bound, including prereleases; developed against SDK `0.18.2`. For Paseo 0.8 to 0.12, install `ratex-math-render@0.1.6` |
 | Client | Web for rendered formulas and double-click interaction; native clients show source |
 | Development runtime | Node.js 22.14+ recommended; tested with Node.js 22.21.1 and npm 11.10.1 |
 | Installation runtime | Node.js and npm available on the daemon host; use a Paseo version that supports npm plugin sources |
@@ -116,7 +116,7 @@ The scratch pad is available from the **RaTeX** sidebar entry, the **RaTeX formu
 ## How rendering works
 
 1. A client timeline transformer detects complete formulas in messages.
-2. The client sends TeX, display mode, and color through a plugin RPC.
+2. The client sends TeX, display mode, and color through a plugin RPC. Formulas from the same paint share one call.
 3. `ratex-wasm` parses and lays out the formula in the daemon, returning a DisplayList.
 4. The web client draws that DisplayList using Canvas 2D and embedded KaTeX font files.
 5. Selectable source text preserves copy behavior; opening the code box replaces the canvas with visible source.

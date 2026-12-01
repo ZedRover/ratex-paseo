@@ -17,13 +17,13 @@
 
 插件的按钮、悬停提示和无障碍标签统一使用英语。当前使用的 Paseo 插件 SDK 未向插件暴露宿主语言设置。
 
-网页端和桌面端的公式消息跟随 **Settings → Appearance** 中的 **Content size** 和 **Code font size**，修改后很快生效。插件 SDK 未提供这两项设置，插件改为读取 Paseo 保存在客户端的应用设置（`@paseo:app-settings`，已对照 Paseo 0.14–0.15 验证）。iOS 和 Android 的设置存放在插件无法读取的位置，公式消息仍使用 Paseo 默认字号：正文 16px，代码 12px。
+网页端和桌面端的公式消息跟随 **Settings → Appearance** 中的 **Content size** 和 **Code font size**，修改后很快生效。插件 SDK 未提供这两项设置，插件改为读取 Paseo 保存在客户端的应用设置（`@paseo:app-settings`）。该键名和字号取值范围在 Paseo 0.18 中没有变化。iOS 和 Android 的设置存放在插件无法读取的位置，公式消息仍使用 Paseo 默认字号：正文 16px，代码 12px。
 
 ## 环境要求
 
 | 组件 | 要求 |
 | --- | --- |
-| Paseo | 插件声明兼容 `>=0.13.0`，不设上限（含测试版），开发使用的 SDK 为 `0.13.2`。Paseo 0.8 至 0.12 请安装 `ratex-math-render@0.1.6` |
+| Paseo | 插件声明兼容 `>=0.13.0`，不设上限（含测试版），开发使用的 SDK 为 `0.18.2`。Paseo 0.8 至 0.12 请安装 `ratex-math-render@0.1.6` |
 | 客户端 | 网页端支持公式渲染和双击交互；原生客户端显示源码 |
 | 开发环境 | 建议 Node.js 22.14+；已在 Node.js 22.21.1、npm 11.10.1 下验证 |
 | 安装环境 | daemon 所在机器可运行 Node.js 和 npm；Paseo 版本需要支持 npm 插件来源 |
@@ -116,7 +116,7 @@ a^2 + b^2 = c^2
 ## 渲染原理
 
 1. 客户端的时间线转换器识别消息中完整的公式。
-2. 客户端通过插件 RPC 发送 TeX、显示模式和颜色。
+2. 客户端通过插件 RPC 发送 TeX、显示模式和颜色。同一次绘制里的公式共用这一次调用。
 3. daemon 中的 `ratex-wasm` 解析公式并完成排版，返回 DisplayList 绘制指令。
 4. 网页端使用 Canvas 2D 和内嵌的 KaTeX 字体绘制公式。
 5. 可选择的源码文本保证复制行为；打开代码框时，可见源码会替换画布。

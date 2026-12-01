@@ -68,8 +68,8 @@ export function renderLatexToDisplayList(
   const list = renderLatexToDisplayListWasm(latex, { displayMode, color }) as RatexDisplayList;
   assertDisplayList(list, latex);
   const result = list as DisplayList;
-  // UTF-16 serialized size is a conservative accounting unit, not a heap measurement.
-  const weight = 2 * (key.length + JSON.stringify(result).length);
+  // Same budget as the JSON byte size, without allocating the serialized string.
+  const weight = 2 * (key.length + jsonSize(result));
   if (weight > ENTRY_WEIGHT_LIMIT) return result;
   while (cache.size >= CACHE_LIMIT || cacheWeight + weight > CACHE_WEIGHT_LIMIT) {
     const oldest = cache.keys().next();
@@ -86,6 +86,58 @@ export function renderLatexToDisplayList(
 export function clearRenderCache(): void {
   cache.clear();
   cacheWeight = 0;
+}
+
+/** Byte length of `JSON.stringify(value)` for the DisplayList shapes RaTeX returns. */
+export function jsonSize(value: unknown): number {
+  const stack: unknown[] = [value];
+  let size = 0;
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (current === null) {
+      size += 4;
+      continue;
+    }
+    switch (typeof current) {
+      case "string": {
+        size += current.length + 2;
+        for (let index = 0; index < current.length; index += 1) {
+          const code = current.charCodeAt(index);
+          if (code < 32 || code === 34 || code === 92) size += 1;
+        }
+        break;
+      }
+      case "number":
+        size += Number.isFinite(current) ? String(current).length : 4;
+        break;
+      case "boolean":
+        size += current ? 4 : 5;
+        break;
+      case "object": {
+        if (Array.isArray(current)) {
+          size += 2 + Math.max(0, current.length - 1);
+          for (const item of current) stack.push(item);
+          break;
+        }
+        const entries = Object.entries(current as Record<string, unknown>).filter(
+          (entry) => entry[1] !== undefined,
+        );
+        size += 2 + Math.max(0, entries.length - 1);
+        for (const [key, nested] of entries) {
+          size += key.length + 3;
+          for (let index = 0; index < key.length; index += 1) {
+            const code = key.charCodeAt(index);
+            if (code < 32 || code === 34 || code === 92) size += 1;
+          }
+          stack.push(nested);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return size;
 }
 
 function assertDisplayList(list: RatexDisplayList, latex: string): void {

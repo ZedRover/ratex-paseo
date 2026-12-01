@@ -1,4 +1,9 @@
-import type { PluginSurfaceProps, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
+import type {
+  PluginScreenProps,
+  PluginSidebarItemProps,
+  PluginWorkspacePanelProps,
+} from "@getpaseo/plugin/client";
+import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { DEFAULT_LATEX } from "../shared/ratex";
@@ -6,8 +11,8 @@ import { CODE_FONT_FAMILY } from "./code-font";
 import { RatexFormula } from "./formula-view";
 
 type PlaygroundProps = {
-  theme: PluginSurfaceProps["theme"];
-  layout: PluginSurfaceProps["layout"];
+  theme: PluginScreenProps["theme"];
+  layout: PluginScreenProps["layout"];
 };
 
 const PRESETS = [
@@ -172,10 +177,20 @@ function FormulaPlayground({ theme, layout }: PlaygroundProps) {
   );
 }
 
-export function FormulaSurface({ theme, layout }: PluginSurfaceProps) {
+export function FormulaScreen({ theme, layout }: PluginScreenProps) {
   return <FormulaPlayground theme={theme} layout={layout} />;
 }
 
 export function FormulaPanel({ theme, layout }: PluginWorkspacePanelProps) {
   return <FormulaPlayground theme={theme} layout={layout} />;
+}
+
+export function RatexSidebarItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
+  return (
+    <SidebarRow
+      icon="Sigma"
+      active={currentScreen?.screenId === "ratex"}
+      onPress={() => openScreen({ screenId: "ratex" })}
+    />
+  );
 }

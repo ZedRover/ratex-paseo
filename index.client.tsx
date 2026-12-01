@@ -1,5 +1,5 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { FormulaPanel, FormulaSurface } from "./client/formula";
+import { FormulaPanel, FormulaScreen, RatexSidebarItem } from "./client/formula";
 import { RatexMessage } from "./client/message";
 import type { z } from "zod";
 import { hasCompleteMath } from "./shared/math";
@@ -38,18 +38,13 @@ export default function contribute(client: PluginClientContext) {
     schema: ratexMessageSchema,
     Component: RatexMessage,
   });
-  client.addSurface("ratex", FormulaSurface);
-  client.addSidebarItem({
-    id: "ratex",
-    title: "RaTeX",
-    icon: "Sigma",
-    surface: "ratex",
-  });
+  // Screen id matches the old sidebar item so saved /plugin/.../ratex links keep opening it.
+  client.addScreen({ id: "ratex", title: "RaTeX", Component: FormulaScreen });
+  client.addSidebarHeaderItem({ id: "ratex", title: "RaTeX", Component: RatexSidebarItem });
   client.addWorkspacePanel({
     id: "ratex",
     title: "RaTeX formula",
     icon: "Sigma",
-    context: "workspace",
     locations: ["workspace", "explorer"],
     Component: FormulaPanel,
   });
@@ -67,8 +62,8 @@ export default function contribute(client: PluginClientContext) {
     title: "Open RaTeX",
     icon: "Sigma",
     context: "global",
-    onSelect({ openSurface }) {
-      openSurface("ratex");
+    onSelect({ openScreen }) {
+      openScreen({ screenId: "ratex" });
     },
   });
   return () => {};

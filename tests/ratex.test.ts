@@ -7,8 +7,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import parse from "semver/functions/parse.js";
 import satisfies from "semver/functions/satisfies.js";
-import { clearRenderCache, initRatex, renderLatexToDisplayList } from "../server/ratex.ts";
-import { renderLatex } from "../server/render.ts";
+import { clearRenderCache, initRatex, jsonSize, renderLatexToDisplayList } from "../server/ratex.ts";
+import { renderLatex, renderLatexBatch } from "../server/render.ts";
 import { RATEX_WASM_GZIP_BASE64 } from "../server/vendor/ratex-wasm-bytes.ts";
 import {
   DEFAULT_LATEX,
@@ -113,8 +113,12 @@ test("plugin manifest and client entry register a RaTeX UI", async () => {
   assert.equal(compatible("0.8.0"), false);
 
   const client = await readSource("../index.client.tsx");
-  assert.match(client, /addSurface\("ratex"/);
-  assert.match(client, /addSidebarItem/);
+  assert.match(client, /addScreen\(\{/);
+  assert.match(client, /addSidebarHeaderItem/);
+  assert.doesNotMatch(client, /addSurface\(/);
+  assert.doesNotMatch(client, /addSidebarItem\(/);
+  assert.doesNotMatch(client, /openSurface\(/);
+  assert.doesNotMatch(client, /addWorkspacePanel\(\{[^}]*context:\s*"workspace"/);
   assert.match(client, /addWorkspacePanel/);
   assert.match(client, /addTimelineTransformer/);
   assert.match(client, /itemType: "assistant_message"/);
@@ -166,6 +170,26 @@ test("an oversized formula is refused through the ok:false contract", async () =
   assert.equal(result.ok, false);
   if (result.ok) throw new Error("expected failure");
   assert.match(result.error, /over the \d+ limit/);
+});
+
+test("a batch keeps each formula's result, including a failure beside a success", async () => {
+  const batch = await renderLatexBatch({
+    items: [
+      { latex: "x^2", displayMode: false },
+      { latex: "\\definitelyNotACommand{x}", displayMode: true },
+      { latex: DEFAULT_LATEX, displayMode: true, color: "#111111" },
+    ],
+  });
+  assert.equal(batch.results.length, 3);
+  assert.equal(batch.results[0]?.ok, true);
+  assert.equal(batch.results[1]?.ok, false);
+  assert.equal(batch.results[2]?.ok, true);
+});
+
+test("cache weight matches the JSON size the budget was written against", async () => {
+  await initRatex();
+  const list = renderLatexToDisplayList(`${"x+".repeat(32)}x`, { displayMode: true, color: "#336699" });
+  assert.equal(jsonSize(list), JSON.stringify(list).length);
 });
 
 test("repeated renders of one formula are served from the cache", async () => {

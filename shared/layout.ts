@@ -33,8 +33,9 @@ function clampedSize(value: unknown, min: number, max: number): number | null {
 
 /**
  * Resolve the web client's Appearance text sizes from the stored `@paseo:app-settings` JSON the
- * way Paseo 0.14–0.15 does, including settings saved before `contentFontSize` existed (content
- * then follows the interface size). Returns null when nothing usable is stored.
+ * way current Paseo does (unchanged since 0.14, still true in 0.18), including settings saved
+ * before `contentFontSize` existed (content then follows the interface size). Returns null when
+ * nothing usable is stored.
  */
 export function storedTextSizes(json: string | null): AppearanceTextSizes | null {
   if (!json) return null;

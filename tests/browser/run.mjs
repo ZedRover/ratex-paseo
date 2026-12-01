@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { renderLatex } from "../../server/render.ts";
+import { renderLatex, renderLatexBatch } from "../../server/render.ts";
 
 // Browser tools can live in a scratch install instead of the plugin's production bundle.
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -53,7 +53,7 @@ const server = createServer(async (req, res) => {
       const input = JSON.parse(raw);
       rpcRequests.push(input);
       if (rpcDelay) await new Promise((resolve) => setTimeout(resolve, rpcDelay));
-      const result = await renderLatex(input);
+      const result = Array.isArray(input.items) ? await renderLatexBatch(input) : await renderLatex(input);
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify(result));
     } else if (req.url === "/bundle.js") {

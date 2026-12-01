@@ -1,16 +1,17 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { CHAT_FONT_SIZE } from "../shared/layout";
 import { mathSource } from "../shared/math";
-import { renderLatexRpc } from "../shared/ratex";
+import { enqueueFormulaRender } from "../shared/render-batch";
+import { renderLatexBatchRpc } from "../shared/ratex";
 import { CODE_FONT_FAMILY } from "./code-font";
 import { FormulaCanvas, isWebPlatform } from "./web";
 import { FormulaSource } from "./formula-source";
 
-export function RatexFormula({
+function RatexFormulaView({
   latex,
   displayMode,
   colors,
@@ -27,7 +28,7 @@ export function RatexFormula({
   /** em size to draw at, so math in a heading matches the heading. */
   fontSize?: number;
 }) {
-  const renderLatex = useRpc(renderLatexRpc);
+  const renderBatch = useRpc(renderLatexBatchRpc);
   const web = isWebPlatform(platform);
   const text = source ?? mathSource(latex, displayMode);
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -37,7 +38,7 @@ export function RatexFormula({
   const query = useQuery({
     queryKey: ["ratex.render", latex, displayMode, colors.foreground],
     queryFn: () =>
-      renderLatex({
+      enqueueFormulaRender(renderBatch, {
         latex,
         displayMode,
         color: colors.foreground,
@@ -129,3 +130,19 @@ export function RatexFormula({
       </View>
   );
 }
+
+/**
+ * A streaming token rebuilds the message, but a finished formula's inputs do not change.
+ * Skipping the render keeps its canvas effect and its query from running again.
+ */
+export const RatexFormula = memo(RatexFormulaView, (prev, next) => {
+  return (
+    prev.latex === next.latex &&
+    prev.displayMode === next.displayMode &&
+    prev.platform === next.platform &&
+    prev.source === next.source &&
+    prev.fontSize === next.fontSize &&
+    prev.colors.foreground === next.colors.foreground &&
+    prev.colors.foregroundMuted === next.colors.foregroundMuted
+  );
+});

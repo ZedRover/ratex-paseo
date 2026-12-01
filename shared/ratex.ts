@@ -87,21 +87,38 @@ export const ratexMessageSchema = z.object({
   text: z.string(),
 });
 
+const renderLatexInput = z.object({
+  latex: z.string().min(1).max(MAX_LATEX_LENGTH),
+  displayMode: z.boolean(),
+  color: z.string().optional(),
+});
+
+const renderLatexResult = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    displayList: displayListSchema,
+  }),
+  z.object({
+    ok: z.literal(false),
+    error: z.string(),
+  }),
+]);
+
 export const renderLatexRpc = defineRpc({
   name: "ratex.render",
+  input: renderLatexInput,
+  output: renderLatexResult,
+});
+
+/** One IPC round trip per paint, not per formula. Larger messages are chunked. */
+export const RENDER_BATCH_LIMIT = 32;
+
+export const renderLatexBatchRpc = defineRpc({
+  name: "ratex.render-batch",
   input: z.object({
-    latex: z.string().min(1).max(MAX_LATEX_LENGTH),
-    displayMode: z.boolean(),
-    color: z.string().optional(),
+    items: z.array(renderLatexInput).min(1).max(RENDER_BATCH_LIMIT),
   }),
-  output: z.discriminatedUnion("ok", [
-    z.object({
-      ok: z.literal(true),
-      displayList: displayListSchema,
-    }),
-    z.object({
-      ok: z.literal(false),
-      error: z.string(),
-    }),
-  ]),
+  output: z.object({
+    results: z.array(renderLatexResult),
+  }),
 });

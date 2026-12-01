@@ -1,6 +1,12 @@
 import type { RpcInput } from "@getpaseo/plugin";
 import { initRatex, renderLatexToDisplayList } from "./ratex.ts";
-import { MAX_LATEX_LENGTH, renderLatexRpc } from "../shared/ratex.ts";
+import { MAX_LATEX_LENGTH, renderLatexBatchRpc, renderLatexRpc } from "../shared/ratex.ts";
+
+export async function renderLatexBatch({ items }: RpcInput<typeof renderLatexBatchRpc>) {
+  const results = [];
+  for (const item of items) results.push(await renderLatex(item));
+  return { results };
+}
 
 export async function renderLatex({ latex, displayMode, color }: RpcInput<typeof renderLatexRpc>) {
   try {

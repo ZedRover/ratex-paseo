@@ -10,23 +10,41 @@ export function mathSource(latex: string, displayMode: boolean): string {
   return displayMode ? `$$${latex}$$` : `$${latex}$`;
 }
 
+/** True when a delimiter the scanner understands appears at all. Streaming checks this first. */
+function mayContainMath(text: string): boolean {
+  return text.includes("$") || text.includes("\\(") || text.includes("\\[");
+}
+
 export function splitMathSegments(input: string): MathSegment[] {
+  return scanMath(input, false);
+}
+
+/**
+ * `stopAtFirst` answers the timeline transformer without allocating a text segment for the
+ * rest of the message. The renderer still wants the full split, and only for messages that
+ * actually contain a formula.
+ */
+function scanMath(input: string, stopAtFirst: boolean): MathSegment[] {
   const segments: MathSegment[] = [];
   let cursor = 0;
   let textStart = 0;
   let fence: string | null = null;
 
   const flushText = (end: number) => {
-    if (end > textStart) {
-      segments.push({ type: "text", text: input.slice(textStart, end) });
-    }
+    if (stopAtFirst || end <= textStart) return;
+    segments.push({ type: "text", text: input.slice(textStart, end) });
   };
 
-  const takeMath = (openLength: number, closeIndex: number, closeLength: number, displayMode: boolean) => {
+  const takeMath = (
+    openLength: number,
+    closeIndex: number,
+    closeLength: number,
+    displayMode: boolean,
+  ): boolean => {
     const latex = input.slice(cursor + openLength, closeIndex).trim();
     if (!latex) {
       cursor = closeIndex + closeLength;
-      return;
+      return false;
     }
     flushText(cursor);
     segments.push({
@@ -37,6 +55,7 @@ export function splitMathSegments(input: string): MathSegment[] {
     });
     cursor = closeIndex + closeLength;
     textStart = cursor;
+    return stopAtFirst;
   };
 
   while (cursor < input.length) {
@@ -80,7 +99,7 @@ export function splitMathSegments(input: string): MathSegment[] {
         cursor += 2;
         continue;
       }
-      takeMath(2, close, 2, true);
+      if (takeMath(2, close, 2, true)) return segments;
       continue;
     }
 
@@ -90,7 +109,7 @@ export function splitMathSegments(input: string): MathSegment[] {
         cursor += 2;
         continue;
       }
-      takeMath(2, close, 2, true);
+      if (takeMath(2, close, 2, true)) return segments;
       continue;
     }
 
@@ -100,7 +119,7 @@ export function splitMathSegments(input: string): MathSegment[] {
         cursor += 2;
         continue;
       }
-      takeMath(2, close, 2, false);
+      if (takeMath(2, close, 2, false)) return segments;
       continue;
     }
 
@@ -109,7 +128,7 @@ export function splitMathSegments(input: string): MathSegment[] {
       if (next && next !== " " && next !== "\n" && next !== "\t") {
         const close = findInlineDollarClose(input, cursor + 1);
         if (close !== -1) {
-          takeMath(1, close, 1, false);
+          if (takeMath(1, close, 1, false)) return segments;
           continue;
         }
       }
@@ -123,7 +142,10 @@ export function splitMathSegments(input: string): MathSegment[] {
 }
 
 export function hasCompleteMath(text: string): boolean {
-  return splitMathSegments(text).some((segment) => segment.type === "math");
+  // The transformer runs on every streaming token of every message. A message with no
+  // delimiter cannot contain a formula, and building its segment list is pure waste.
+  if (!mayContainMath(text)) return false;
+  return scanMath(text, true).length > 0;
 }
 
 function findInlineDollarClose(input: string, from: number): number {
